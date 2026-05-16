@@ -177,7 +177,7 @@ async function initializeMediaPipe() {
                 delegate: 'GPU'
             },
             runningMode: 'VIDEO',
-            maxResults: 20,
+            maxResults: 10,
             scoreThreshold: 0.2
         });
 
@@ -302,7 +302,7 @@ let animationFrameId = null;
 function determineFabricType(canvas) {
     // Placeholder for Phase 2 Hierarchical Routing.
     // In the future, run a small model here to return "Denim", "Cotton", etc.
-    return "General"; 
+    return "General";
 }
 
 // ---------------------------
@@ -311,7 +311,7 @@ function determineFabricType(canvas) {
 async function verifyWithCloud(canvas, boxKey, currentLabel, currentConfidence) {
     try {
         const imageData = canvas.toDataURL('image/jpeg', 0.8);
-        
+
         // Placeholder URL for the Python Backend (Phase 3)
         // const response = await fetch('http://localhost:8000/verify', {
         //     method: 'POST',
@@ -321,9 +321,9 @@ async function verifyWithCloud(canvas, boxKey, currentLabel, currentConfidence) 
         // if (response.ok) {
         //     return await response.json(); // e.g., { verifiedLabel: "Hole", verifiedConfidence: 0.99 }
         // }
-        
+
         // Mock response so it doesn't break while server is unbuilt
-        return null; 
+        return null;
     } catch (error) {
         console.warn("Cloud verification failed, falling back to Edge.", error);
         return null;
@@ -394,7 +394,7 @@ function processVideoFrame(timestamp) {
                     // --- HIERARCHICAL ROUTING LOGIC ---
                     const fabricType = determineFabricType(offscreenCanvas);
                     let activeClassifier = imageClassifier;
-                    
+
                     // In the future, route to specialized models:
                     // if (fabricType === 'Denim') activeClassifier = denimClassifier;
 
