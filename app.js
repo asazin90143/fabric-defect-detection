@@ -296,6 +296,16 @@ const offscreenCtx = offscreenCanvas.getContext('2d');
 let animationFrameId = null;
 
 // ---------------------------
+// HIERARCHICAL ROUTING
+// ---------------------------
+
+function determineFabricType(canvas) {
+    // Placeholder for Phase 2 Hierarchical Routing.
+    // In the future, run a small model here to return "Denim", "Cotton", etc.
+    return "General"; 
+}
+
+// ---------------------------
 // MAIN PROCESSING LOOP
 // ---------------------------
 
@@ -356,7 +366,14 @@ function processVideoFrame(timestamp) {
                     offscreenCtx.filter = 'contrast(120%) brightness(110%)';
                     offscreenCtx.drawImage(videoElement, startX, startY, width, height, 0, 0, width, height);
 
-                    const classification = imageClassifier.classify(offscreenCanvas);
+                    // --- HIERARCHICAL ROUTING LOGIC ---
+                    const fabricType = determineFabricType(offscreenCanvas);
+                    let activeClassifier = imageClassifier;
+                    
+                    // In the future, route to specialized models:
+                    // if (fabricType === 'Denim') activeClassifier = denimClassifier;
+
+                    const classification = activeClassifier.classify(offscreenCanvas);
                     const classificationAlt = imageClassifierAlt ? imageClassifierAlt.classify(offscreenCanvas) : null;
 
                     if (classification.classifications && classification.classifications.length > 0) {
