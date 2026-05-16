@@ -19,6 +19,7 @@ let temporalTracker = new Map(); // Store temporal history for boxes
 let mediaStream = null;
 let objectDetector = null;
 let imageClassifier = null;
+let imageClassifierAlt = null; // Phase 2: Ensembling placeholder
 
 // ---------------------------
 // VOICE SETTINGS
@@ -190,6 +191,17 @@ async function initializeMediaPipe() {
             scoreThreshold: 0.3
         });
 
+        // --- PHASE 2: ENSEMBLING PLACEHOLDER ---
+        imageClassifierAlt = await ImageClassifier.createFromOptions(vision, {
+            baseOptions: {
+                modelAssetPath: 'classifierv5.tflite', // Swap with new model later
+                delegate: 'GPU'
+            },
+            runningMode: 'IMAGE',
+            maxResults: 3,
+            scoreThreshold: 0.3
+        });
+
         console.log('Models loaded successfully');
 
     } catch (error) {
@@ -345,6 +357,7 @@ function processVideoFrame(timestamp) {
                     offscreenCtx.drawImage(videoElement, startX, startY, width, height, 0, 0, width, height);
 
                     const classification = imageClassifier.classify(offscreenCanvas);
+                    const classificationAlt = imageClassifierAlt ? imageClassifierAlt.classify(offscreenCanvas) : null;
 
                     if (classification.classifications && classification.classifications.length > 0) {
                         const categories = classification.classifications[0].categories;
@@ -352,6 +365,20 @@ function processVideoFrame(timestamp) {
                             const topCategory = categories[0];
                             label = topCategory.categoryName;
                             confidence = topCategory.score;
+
+                            // --- ENSEMBLING LOGIC ---
+                            if (classificationAlt && classificationAlt.classifications && classificationAlt.classifications.length > 0) {
+                                const altCategories = classificationAlt.classifications[0].categories;
+                                if (altCategories.length > 0) {
+                                    const altTop = altCategories[0];
+                                    if (altTop.categoryName === label) {
+                                        confidence = (confidence + altTop.score) / 2; // Average confidence
+                                    } else if (altTop.score > confidence) {
+                                        label = altTop.categoryName; // Override if alt is more confident
+                                        confidence = altTop.score;
+                                    }
+                                }
+                            }
 
                             // Update Temporal Tracker
                             let history = temporalTracker.get(boxKey) || { label: label, confidence: confidence, count: 0, lastSeen: frameCount };
