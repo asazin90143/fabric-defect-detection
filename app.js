@@ -306,6 +306,31 @@ function determineFabricType(canvas) {
 }
 
 // ---------------------------
+// HYBRID EDGE-CLOUD VERIFICATION
+// ---------------------------
+async function verifyWithCloud(canvas, boxKey, currentLabel, currentConfidence) {
+    try {
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Placeholder URL for the Python Backend (Phase 3)
+        // const response = await fetch('http://localhost:8000/verify', {
+        //     method: 'POST',
+        //     headers: { 'Content-Type': 'application/json' },
+        //     body: JSON.stringify({ image: imageData, label: currentLabel })
+        // });
+        // if (response.ok) {
+        //     return await response.json(); // e.g., { verifiedLabel: "Hole", verifiedConfidence: 0.99 }
+        // }
+        
+        // Mock response so it doesn't break while server is unbuilt
+        return null; 
+    } catch (error) {
+        console.warn("Cloud verification failed, falling back to Edge.", error);
+        return null;
+    }
+}
+
+// ---------------------------
 // MAIN PROCESSING LOOP
 // ---------------------------
 
@@ -412,6 +437,22 @@ function processVideoFrame(timestamp) {
 
                             label = history.label;
                             confidence = history.confidence;
+
+                            // --- HYBRID EDGE-CLOUD LOGIC ---
+                            // If the model is uncertain, ask the cloud (async, non-blocking)
+                            if (confidence > 0.4 && confidence < 0.75) {
+                                verifyWithCloud(offscreenCanvas, boxKey, label, confidence).then(cloudResult => {
+                                    if (cloudResult) {
+                                        // Force update the tracker with the cloud's highly accurate result
+                                        let h = temporalTracker.get(boxKey);
+                                        if (h) {
+                                            h.label = cloudResult.verifiedLabel;
+                                            h.confidence = Math.max(0.9, cloudResult.verifiedConfidence); // Lock it high
+                                            temporalTracker.set(boxKey, h);
+                                        }
+                                    }
+                                });
+                            }
                         }
                     }
                 } else {
