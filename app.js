@@ -212,8 +212,8 @@ async function startCamera() {
         const constraints = {
             video: {
                 facingMode: { ideal: 'environment' },
-                width: { ideal: 640 },
-                height: { ideal: 480 }
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
             },
             audio: false
         };
@@ -299,7 +299,7 @@ function processVideoFrame(timestamp) {
 
     // --- OPTIMIZATION 3 SETUP: Frame Skipping ---
     classificationThrottle++;
-    const shouldClassify = classificationThrottle % 3 === 0; // Classify every 3rd frame
+    const shouldClassify = classificationThrottle % 2 === 0; // Classify every 2nd frame
 
     // Clear the cache when we classify to prevent old box data from building up in memory
     if (shouldClassify) {
@@ -317,7 +317,7 @@ function processVideoFrame(timestamp) {
             // Sort by the detector's confidence score and only keep the top 2 detections
             const topDetections = detections.detections
                 .sort((a, b) => b.categories[0].score - a.categories[0].score)
-                .slice(0, 2);
+                .slice(0, 5);
 
             for (const detection of topDetections) {
                 const bbox = detection.boundingBox;
