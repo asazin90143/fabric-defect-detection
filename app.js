@@ -337,6 +337,7 @@ function processVideoFrame(timestamp) {
                 if (shouldClassify) {
                     offscreenCanvas.width = width;
                     offscreenCanvas.height = height;
+                    offscreenCtx.filter = 'contrast(120%) brightness(110%)';
                     offscreenCtx.drawImage(videoElement, startX, startY, width, height, 0, 0, width, height);
 
                     const classification = imageClassifier.classify(offscreenCanvas);
@@ -523,6 +524,7 @@ function processStaticImage() {
                 // Crop for classification
                 offscreenCanvas.width = width;
                 offscreenCanvas.height = height;
+                offscreenCtx.filter = 'contrast(120%) brightness(110%)';
                 offscreenCtx.drawImage(uploadedImage, startX, startY, width, height, 0, 0, width, height);
 
                 const classification = imageClassifier.classify(offscreenCanvas);
