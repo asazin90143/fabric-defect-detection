@@ -177,8 +177,8 @@ async function initializeMediaPipe() {
                 delegate: 'GPU'
             },
             runningMode: 'VIDEO',
-            maxResults: 5,
-            scoreThreshold: 0.3
+            maxResults: 20,
+            scoreThreshold: 0.2
         });
 
         imageClassifier = await ImageClassifier.createFromOptions(vision, {
@@ -188,7 +188,7 @@ async function initializeMediaPipe() {
             },
             runningMode: 'IMAGE',
             maxResults: 3,
-            scoreThreshold: 0.3
+            scoreThreshold: 0.2
         });
 
         // --- PHASE 2: ENSEMBLING PLACEHOLDER ---
@@ -199,7 +199,7 @@ async function initializeMediaPipe() {
             },
             runningMode: 'IMAGE',
             maxResults: 3,
-            scoreThreshold: 0.3
+            scoreThreshold: 0.2
         });
 
         console.log('Models loaded successfully');
