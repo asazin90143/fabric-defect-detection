@@ -14,7 +14,7 @@ let lastFpsTime = performance.now();
 
 // Add these to the top of app.js
 let classificationThrottle = 0;
-let cachedLabels = new Map(); // Store labels for boxes
+let temporalTracker = new Map(); // Store temporal history for boxes
 
 let mediaStream = null;
 let objectDetector = null;
@@ -301,9 +301,13 @@ function processVideoFrame(timestamp) {
     classificationThrottle++;
     const shouldClassify = classificationThrottle % 2 === 0; // Classify every 2nd frame
 
-    // Clear the cache when we classify to prevent old box data from building up in memory
-    if (shouldClassify) {
-        cachedLabels.clear();
+    // Prune old tracked labels periodically to prevent memory leaks
+    if (frameCount % 60 === 0) {
+        for (const [key, value] of temporalTracker.entries()) {
+            if (frameCount - value.lastSeen > 30) {
+                temporalTracker.delete(key);
+            }
+        }
     }
 
     try {
@@ -333,7 +337,7 @@ function processVideoFrame(timestamp) {
                 let label = null; // Fallback label
                 let confidence = detection.categories[0].score; // Detector confidence
 
-                // --- OPTIMIZATION 3 EXECUTION: Conditional Classification ---
+                // --- OPTIMIZATION 3 EXECUTION: Conditional Classification & Temporal Smoothing ---
                 if (shouldClassify) {
                     offscreenCanvas.width = width;
                     offscreenCanvas.height = height;
@@ -349,16 +353,29 @@ function processVideoFrame(timestamp) {
                             label = topCategory.categoryName;
                             confidence = topCategory.score;
 
-                            // Save result to cache
-                            cachedLabels.set(boxKey, { label: label, confidence: confidence });
+                            // Update Temporal Tracker
+                            let history = temporalTracker.get(boxKey) || { label: label, confidence: confidence, count: 0, lastSeen: frameCount };
+                            if (history.label === label) {
+                                history.count += 1;
+                                // Boost confidence if seen consecutively (up to max 1.0)
+                                history.confidence = Math.min(1.0, history.confidence + (0.05 * history.count));
+                            } else {
+                                // Reset tracker if label changed
+                                history = { label: label, confidence: confidence, count: 1, lastSeen: frameCount };
+                            }
+                            history.lastSeen = frameCount;
+                            temporalTracker.set(boxKey, history);
+
+                            label = history.label;
+                            confidence = history.confidence;
                         }
                     }
                 } else {
-                    // Skip the classifier and use the cached result from the previous frame
-                    const cached = cachedLabels.get(boxKey);
-                    if (cached) {
-                        label = cached.label;
-                        confidence = cached.confidence;
+                    // Use temporally smoothed result from previous frames
+                    const tracked = temporalTracker.get(boxKey);
+                    if (tracked && (frameCount - tracked.lastSeen < 15)) {
+                        label = tracked.label;
+                        confidence = tracked.confidence;
                     }
                 }
 
